@@ -71,6 +71,8 @@ interface Props {
   userName: string;
   attempts: Attempt[];
   papers: Paper[];
+  paperDifficulty: 'normal' | 'hard';
+  onPaperDifficultyChange: (difficulty: 'normal' | 'hard') => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onStart: (paperId: string) => void;
@@ -125,6 +127,8 @@ export default function Dashboard({
   userName,
   attempts,
   papers,
+  paperDifficulty,
+  onPaperDifficultyChange,
   theme,
   onThemeChange,
   onStart,
@@ -139,6 +143,10 @@ export default function Dashboard({
   const subjectLabel = useSubjectLabel();
   const [historyDay, setHistoryDay] = useState(() => localDateKey(new Date()));
   const [tab, setTab] = useState<Tab>('papers');
+  const [showHardImporter, setShowHardImporter] = useState(false);
+  const hardPaperCount = papers.filter((paper) => paper.difficulty === 'Hard').length;
+  const showingHardPapers = paperDifficulty === 'hard';
+  const visiblePapers = papers.filter((paper) => (paper.difficulty === 'Hard') === showingHardPapers);
   const [draft, setDraft] = useState<DraftExamState | null>(() =>
     loadExamDraft(userId),
   );
@@ -472,6 +480,7 @@ export default function Dashboard({
                 className={`dashboard-nav-item ${tab === item.id ? 'is-active' : ''}`}
                 onClick={() => {
                   setTab(item.id);
+                  if (item.id !== 'papers') setShowHardImporter(false);
                   setSidebarOpen(false);
                 }}
               >
@@ -586,6 +595,44 @@ export default function Dashboard({
 
           {tab === 'papers' && (
             <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('Paper difficulty', 'पेपर का स्तर')}>
+                  <button
+                    type="button"
+                    aria-pressed={!showingHardPapers}
+                    className={showingHardPapers ? 'dashboard-secondary' : 'dashboard-primary'}
+                    onClick={() => {
+                      onPaperDifficultyChange('normal');
+                      setShowHardImporter(false);
+                    }}
+                  >
+                    {t('Normal Paper', 'सामान्य पेपर')} ({papers.length - hardPaperCount})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={showingHardPapers}
+                    className={showingHardPapers ? 'dashboard-primary' : 'dashboard-secondary'}
+                    onClick={() => onPaperDifficultyChange('hard')}
+                  >
+                    {t('Hard Paper', 'कठिन पेपर')} ({hardPaperCount})
+                  </button>
+                </div>
+                {showingHardPapers && (
+                  <button
+                    type="button"
+                    className="dashboard-secondary"
+                    aria-expanded={showHardImporter}
+                    onClick={() => setShowHardImporter(!showHardImporter)}
+                  >
+                    <Upload size={16} aria-hidden="true" />
+                    {showHardImporter
+                      ? t('Close importer', 'इम्पोर्ट बंद करें')
+                      : t('Upload Hard Papers', 'कठिन पेपर जोड़ें')}
+                  </button>
+                )}
+              </div>
+              {!showingHardPapers && (
+                <>
               <div className="grid gap-5 xl:grid-cols-2">
                 <section className="glass-card dashboard-summary">
                   <div>
@@ -928,37 +975,18 @@ export default function Dashboard({
                 </div>
               )}
 
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <p className="dashboard-kicker">
-                    {t('Ready when you are', 'आपकी अगली परीक्षा')}
-                  </p>
-                  <h2 className="mt-2 text-xl font-extrabold">
-                    {t('Available Mock Papers', 'उपलब्ध मॉक पेपर')}
-                  </h2>
-                </div>
-                <span className="dashboard-badge">
-                  {papers.length} {t('papers', 'पेपर')}
-                </span>
-              </div>
-              {papers.length === 0 && (
-                <div className="glass-card p-6">
-                  <h3 className="font-bold">
-                    {t(
-                      'Your question bank starts here',
-                      'यहाँ से सवालों का संग्रह बनाएँ',
-                    )}
-                  </h3>
-                  <p className="dashboard-muted mt-2 text-sm">
-                    {t(
-                      'Open Settings & Backup to import your first paper.',
-                      'पहला पेपर इम्पोर्ट करने के लिए सेटिंग और बैकअप खोलें।',
-                    )}
-                  </p>
-                </div>
+                </>
+              )}
+              {showingHardPapers && showHardImporter && <AdminPanel {...admin} hardPaperImportOnly />}
+              {visiblePapers.length === 0 && (
+                <p className="glass-card p-6 dashboard-muted">
+                  {showingHardPapers
+                    ? t('No Hard Papers yet.', 'अभी कोई कठिन पेपर नहीं है।')
+                    : t('No Normal Papers yet.', 'अभी कोई सामान्य पेपर नहीं है।')}
+                </p>
               )}
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {papers.map((paper) => {
+                {visiblePapers.map((paper) => {
                   const latest = latestByPaper.get(paper.paperId);
                   return (
                     <div

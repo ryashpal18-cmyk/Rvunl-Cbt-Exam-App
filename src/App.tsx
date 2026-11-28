@@ -76,6 +76,7 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [state, setState] = useState<StoredState | null>(null);
   const [userId, setUserId] = useState<UserId | null>(null);
+  const [paperDifficulty, setPaperDifficulty] = useState<'normal' | 'hard'>('normal');
   const [theme, setTheme] = useState<ThemeMode>('light');
   const [screen, setScreen] = useState<Screen>({ name: 'profile' });
 
@@ -101,6 +102,7 @@ export default function App() {
 
   const handleSelectProfile = (id: UserId) => {
     setUserId(id);
+    setPaperDifficulty('normal');
     setTheme(getUserTheme(id));
     setScreen({ name: 'dashboard' });
   };
@@ -178,6 +180,8 @@ export default function App() {
           userName={currentProfile.name}
           attempts={state.attempts}
           papers={state.papers}
+          paperDifficulty={paperDifficulty}
+          onPaperDifficultyChange={setPaperDifficulty}
           theme={theme}
           onThemeChange={handleThemeChange}
           onStart={(paperId) => {
