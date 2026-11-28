@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow } = require('electron');
@@ -110,6 +111,22 @@ app.whenReady().then(async () => {
       await waitForText('Software update');
       fs.writeFileSync(path.join(output, 'Update-card-check.png'), (await ui.webContents.capturePage()).toPNG());
       console.log('PASS: Windows Chromium renders compact question palette, rough pad and update card.');
+
+      if (process.platform === 'win32') {
+        const windowCreated = once(app, 'browser-window-created', { signal: AbortSignal.timeout(15000) });
+        require('../dist-electron/main.js');
+        const [, launchWindow] = await windowCreated;
+        try {
+          if (launchWindow.webContents.isLoadingMainFrame()) {
+            await once(launchWindow.webContents, 'did-finish-load', { signal: AbortSignal.timeout(15000) });
+          }
+          assert.equal(launchWindow.isMaximized(), true, 'The actual app window must open maximized on Windows');
+          assert.equal(launchWindow.isFullScreen(), false, 'The dashboard must retain the Windows title bar');
+          console.log('PASS: RVUNL CBT opens maximized on Windows.');
+        } finally {
+          launchWindow.destroy();
+        }
+      }
     } finally { ui.destroy(); }
     app.quit();
   } catch (error) {

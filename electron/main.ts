@@ -87,6 +87,8 @@ function createWindow(): void {
     return { action: 'deny' };
   });
 
+  if (process.platform === 'win32') mainWindow.maximize();
+
   const developmentUrl = process.env.VITE_DEV_SERVER_URL;
   if (developmentUrl) void mainWindow.loadURL(developmentUrl);
   else void mainWindow.loadFile(join(__dirname, '..', 'dist', 'index.html'));
