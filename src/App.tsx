@@ -6,6 +6,7 @@ import {
   ExamConfig,
   Language,
   Paper,
+  PaperCollection,
   Question,
   QuestionResponse,
   StoredState,
@@ -76,7 +77,7 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [state, setState] = useState<StoredState | null>(null);
   const [userId, setUserId] = useState<UserId | null>(null);
-  const [paperDifficulty, setPaperDifficulty] = useState<'normal' | 'hard'>('normal');
+  const [paperDifficulty, setPaperDifficulty] = useState<PaperCollection>('normal');
   const [theme, setTheme] = useState<ThemeMode>('light');
   const [screen, setScreen] = useState<Screen>({ name: 'profile' });
 

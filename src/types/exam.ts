@@ -36,8 +36,11 @@ export interface Question {
   optionExplanations_hi?: string[];
 }
 
+export type PaperCollection = 'normal' | 'hard';
+
 export interface Paper {
   paperId: string;
+  collection?: PaperCollection;
   title: string;
   durationMinutes: number;
   questions: Question[];

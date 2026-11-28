@@ -1,12 +1,12 @@
 import { useTranslation } from '../uiLanguage';
 import { FormEvent, useMemo, useState } from 'react';
 import { AlertTriangle, ArchiveRestore, Check, DatabaseBackup, FileDown, FileText, KeyRound, LockKeyhole, LockOpen, Plus, ShieldCheck, Trash2, UploadCloud, UserRound, UsersRound, X } from 'lucide-react';
-import { Attempt, Paper, ProfileRecord, UserId } from '../types/exam';
+import { Attempt, Paper, PaperCollection, ProfileRecord, UserId } from '../types/exam';
 import { buildResultsCsv, buildResultsPdf } from '../utils/reportExport';
 import Importer from './Importer';
 
 interface Props {
-  hardPaperImportOnly?: boolean;
+  paperImportCollection?: PaperCollection;
   attempts: Attempt[];
   papers: Paper[];
   catalog: Paper[];
@@ -51,10 +51,16 @@ export default function AdminPanel(props: Props) {
     if (!(await props.onVerifyPin(pin))) { setError(t("Incorrect admin PIN.", "एडमिन पिन गलत है।")); setPin(''); return; }
     setUnlocked(true); setError(''); setNotice(t("Admin settings unlocked.", "एडमिन सेटिंग खुल गई।"));
   };
-  const importPapers = async (newPapers: Paper[]) => { const papersToSave = props.hardPaperImportOnly
-      ? newPapers.map((paper) => ({ ...paper, difficulty: 'Hard' as const }))
-      : newPapers;
-    const count = await props.onImport(papersToSave, pin); setNotice(`${count} paper${count === 1 ? '' : 's'} imported successfully.`); };
+  const importPapers = async (newPapers: Paper[]) => {
+    const collection = props.paperImportCollection ?? 'normal';
+    const papersToSave = newPapers.map((paper): Paper => ({
+      ...paper,
+      collection,
+      difficulty: collection === 'hard' ? 'Hard' : paper.difficulty,
+    }));
+    const count = await props.onImport(papersToSave, pin);
+    setNotice(`${count} paper${count === 1 ? '' : 's'} imported successfully.`);
+  };
   const downloadTemplate = async (data: Uint8Array) => {
     try { if (await props.onSaveExport('rvunl-question-paper-template.csv', data, 'csv', pin)) setNotice('Question paper CSV template saved.'); }
     catch (actionError) { setError(actionError instanceof Error ? actionError.message : 'Could not save the template.'); }
@@ -98,10 +104,16 @@ export default function AdminPanel(props: Props) {
     finally { setBusy(false); }
   };
 
-  if (!unlocked) return <section className="mx-auto max-w-xl py-12"><div className="overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-orange-500 p-[2px] shadow-2xl shadow-violet-200"><form onSubmit={(event) => void unlock(event)} className="rounded-[22px] bg-white p-9 text-center"><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-200"><LockKeyhole size={38} /></span><p className="eyebrow mt-6">{t("Protected settings", "सुरक्षित सेटिंग")}</p><h2 className="mt-2 text-3xl font-extrabold">{t("Admin Panel", "एडमिन पैनल")}</h2><p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">{props.hardPaperImportOnly ? t("Enter your admin PIN to add Hard Papers.", "कठिन पेपर जोड़ने के लिए एडमिन पिन डालें।") : t("Users, results, backups, reports and question papers are protected from student changes.", "प्रोफ़ाइल, परिणाम, बैकअप और प्रश्नपत्र एडमिन ही बदल सकते हैं।")}</p><label className="mx-auto mt-7 block max-w-xs text-left text-sm font-bold">{t("Admin PIN", "एडमिन पिन")}<div className="relative mt-2"><KeyRound className="absolute left-4 top-3.5 text-violet-500" size={20} /><input autoFocus className="w-full rounded-xl border-2 border-violet-200 bg-violet-50/50 py-3 pl-12 pr-4 text-center text-xl font-bold tracking-[0.55em]" inputMode="numeric" maxLength={4} type="password" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))} /></div></label>{error && <p className="mx-auto mt-3 max-w-xs rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}<button className="btn-primary mt-6 w-full max-w-xs bg-gradient-to-r from-violet-700 to-fuchsia-600" type="submit"><LockOpen className="mr-2 inline" size={18} /> {t("Unlock settings", "सेटिंग खोलें")}</button></form></div></section>;
+  const importUnlockDescription = props.paperImportCollection === 'hard'
+    ? t('Enter your admin PIN to add Hard Papers.', 'कठिन पेपर जोड़ने के लिए एडमिन पिन डालें।')
+    : props.paperImportCollection === 'normal'
+      ? t('Enter your admin PIN to add Normal Papers.', 'सामान्य पेपर जोड़ने के लिए एडमिन पिन डालें।')
+      : t('Users, results, backups, reports and question papers are protected from student changes.', 'प्रोफ़ाइल, परिणाम, बैकअप और प्रश्नपत्र एडमिन ही बदल सकते हैं।');
+
+  if (!unlocked) return <section className="mx-auto max-w-xl py-12"><div className="overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-orange-500 p-[2px] shadow-2xl shadow-violet-200"><form onSubmit={(event) => void unlock(event)} className="rounded-[22px] bg-white p-9 text-center"><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-200"><LockKeyhole size={38} /></span><p className="eyebrow mt-6">{t("Protected settings", "सुरक्षित सेटिंग")}</p><h2 className="mt-2 text-3xl font-extrabold">{t("Admin Panel", "एडमिन पैनल")}</h2><p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">{importUnlockDescription}</p><label className="mx-auto mt-7 block max-w-xs text-left text-sm font-bold">{t("Admin PIN", "एडमिन पिन")}<div className="relative mt-2"><KeyRound className="absolute left-4 top-3.5 text-violet-500" size={20} /><input autoFocus className="w-full rounded-xl border-2 border-violet-200 bg-violet-50/50 py-3 pl-12 pr-4 text-center text-xl font-bold tracking-[0.55em]" inputMode="numeric" maxLength={4} type="password" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))} /></div></label>{error && <p className="mx-auto mt-3 max-w-xs rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}<button className="btn-primary mt-6 w-full max-w-xs bg-gradient-to-r from-violet-700 to-fuchsia-600" type="submit"><LockOpen className="mr-2 inline" size={18} /> {t("Unlock settings", "सेटिंग खोलें")}</button></form></div></section>;
 
   const paperImporter = <Importer existingPapers={props.catalog} onImport={importPapers} onDownloadTemplate={downloadTemplate} />;
-  if (props.hardPaperImportOnly) return paperImporter;
+  if (props.paperImportCollection) return paperImporter;
 
   return <section>
     <header className="flex items-start justify-between rounded-3xl bg-gradient-to-r from-violet-700 via-fuchsia-600 to-orange-500 p-7 text-white shadow-xl shadow-violet-200/60"><div><p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-100">{t("Secure controls", "सुरक्षित सेटिंग")}</p><h2 className="mt-2 text-3xl font-extrabold">{t("Admin Settings", "एडमिन सेटिंग")}</h2><p className="mt-2 text-sm text-white/85">{t("Manage students, data, reports and question papers.", "प्रोफ़ाइल, परिणाम और प्रश्नपत्र प्रबंधित करें।")}</p></div><button className="rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20" onClick={() => { setUnlocked(false); setPin(''); setNotice(''); }}><LockKeyhole className="mr-2 inline" size={17} /> {t("Lock panel", "पैनल लॉक करें")}</button></header>
