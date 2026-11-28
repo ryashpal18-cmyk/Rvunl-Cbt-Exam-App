@@ -41,6 +41,7 @@ import {
   Attempt,
   DraftExamState,
   Paper,
+  PaperCollection,
   Question,
   SUBJECTS,
   Subject,
@@ -71,8 +72,8 @@ interface Props {
   userName: string;
   attempts: Attempt[];
   papers: Paper[];
-  paperDifficulty: 'normal' | 'hard';
-  onPaperDifficultyChange: (difficulty: 'normal' | 'hard') => void;
+  paperDifficulty: PaperCollection;
+  onPaperDifficultyChange: (difficulty: PaperCollection) => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onStart: (paperId: string) => void;
@@ -143,10 +144,11 @@ export default function Dashboard({
   const subjectLabel = useSubjectLabel();
   const [historyDay, setHistoryDay] = useState(() => localDateKey(new Date()));
   const [tab, setTab] = useState<Tab>('papers');
-  const [showHardImporter, setShowHardImporter] = useState(false);
-  const hardPaperCount = papers.filter((paper) => paper.difficulty === 'Hard').length;
+  const [showPaperImporter, setShowPaperImporter] = useState(false);
+  // Papers saved before collections were introduced belong to Normal Paper.
+  const hardPaperCount = papers.filter((paper) => paper.collection === 'hard').length;
   const showingHardPapers = paperDifficulty === 'hard';
-  const visiblePapers = papers.filter((paper) => (paper.difficulty === 'Hard') === showingHardPapers);
+  const visiblePapers = papers.filter((paper) => (paper.collection === 'hard') === showingHardPapers);
   const [draft, setDraft] = useState<DraftExamState | null>(() =>
     loadExamDraft(userId),
   );
@@ -480,7 +482,7 @@ export default function Dashboard({
                 className={`dashboard-nav-item ${tab === item.id ? 'is-active' : ''}`}
                 onClick={() => {
                   setTab(item.id);
-                  if (item.id !== 'papers') setShowHardImporter(false);
+                  if (item.id !== 'papers') setShowPaperImporter(false);
                   setSidebarOpen(false);
                 }}
               >
@@ -602,8 +604,8 @@ export default function Dashboard({
                     aria-pressed={!showingHardPapers}
                     className={showingHardPapers ? 'dashboard-secondary' : 'dashboard-primary'}
                     onClick={() => {
+                      if (showingHardPapers) setShowPaperImporter(false);
                       onPaperDifficultyChange('normal');
-                      setShowHardImporter(false);
                     }}
                   >
                     {t('Normal Paper', 'सामान्य पेपर')} ({papers.length - hardPaperCount})
@@ -612,25 +614,31 @@ export default function Dashboard({
                     type="button"
                     aria-pressed={showingHardPapers}
                     className={showingHardPapers ? 'dashboard-primary' : 'dashboard-secondary'}
-                    onClick={() => onPaperDifficultyChange('hard')}
+                    onClick={() => {
+                      if (!showingHardPapers) setShowPaperImporter(false);
+                      onPaperDifficultyChange('hard');
+                    }}
                   >
                     {t('Hard Paper', 'कठिन पेपर')} ({hardPaperCount})
                   </button>
                 </div>
-                {showingHardPapers && (
-                  <button
-                    type="button"
-                    className="dashboard-secondary"
-                    aria-expanded={showHardImporter}
-                    onClick={() => setShowHardImporter(!showHardImporter)}
-                  >
-                    <Upload size={16} aria-hidden="true" />
-                    {showHardImporter
-                      ? t('Close importer', 'इम्पोर्ट बंद करें')
-                      : t('Upload Hard Papers', 'कठिन पेपर जोड़ें')}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="dashboard-secondary"
+                  aria-expanded={showPaperImporter}
+                  onClick={() => setShowPaperImporter((showing) => !showing)}
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  {showPaperImporter
+                    ? t('Close importer', 'इम्पोर्ट बंद करें')
+                    : showingHardPapers
+                      ? t('Upload Hard Papers', 'कठिन पेपर जोड़ें')
+                      : t('Upload Normal Papers', 'सामान्य पेपर जोड़ें')}
+                </button>
               </div>
+              {showPaperImporter && (
+                <AdminPanel key={paperDifficulty} {...admin} paperImportCollection={paperDifficulty} />
+              )}
               {!showingHardPapers && (
                 <>
               <div className="grid gap-5 xl:grid-cols-2">
@@ -977,7 +985,6 @@ export default function Dashboard({
 
                 </>
               )}
-              {showingHardPapers && showHardImporter && <AdminPanel {...admin} hardPaperImportOnly />}
               {visiblePapers.length === 0 && (
                 <p className="glass-card p-6 dashboard-muted">
                   {showingHardPapers
