@@ -1,3 +1,4 @@
+import { cetPaper } from '../data/cet';
 import { subjectPracticePapers } from '../data/subjectPractice';
 import { bankQuestions, shuffled } from '../utils/questionBank';
 import PracticeLab from './PracticeLab';
@@ -636,6 +637,22 @@ export default function Dashboard({
                       : t('Upload Normal Papers', 'सामान्य पेपर जोड़ें')}
                 </button>
               </div>
+              <section className="glass-card flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <h2 className="text-lg font-bold">Rajasthan CET Graduation · Hard 01</h2>
+                  <p className="text-sm">150 प्रश्न · 90 मिनट · सही +1 · गलत −⅓ · छोड़ा 0</p>
+                  <p className="text-xs">हिंदी माध्यम · अभ्यास में उत्तर तुरंत देखें · परीक्षा में सबमिट के बाद</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button className="dashboard-secondary" disabled={!!profileDraft} onClick={() => onStartVirtualPaper(cetPaper('practice'))}>Practice · अभ्यास</button>
+                  <button className="dashboard-primary" disabled={!!profileDraft} onClick={() => onStartVirtualPaper(cetPaper('exam'))}>Exam · परीक्षा</button>
+                </div>
+                {userAttempts.filter(a => a.paperId.startsWith('cet-graduation-01-')).slice(0, 3).map(a => (
+                  <button key={a.attemptId} className="dashboard-secondary" onClick={() => onOpenAttempt(a)}>
+                    {a.paperTitle.split(' · ').pop()} · {a.totalScore}/150 · समीक्षा
+                  </button>
+                ))}
+              </section>
               {showPaperImporter && (
                 <AdminPanel key={paperDifficulty} {...admin} paperImportCollection={paperDifficulty} />
               )}

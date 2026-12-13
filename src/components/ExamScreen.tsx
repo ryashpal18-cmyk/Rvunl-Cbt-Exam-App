@@ -409,6 +409,12 @@ export default function ExamScreen({ attemptId, userId, userName, paper, config,
                 );
               })}
             </div>
+            {paper.paperId === 'cet-graduation-01-practice' && shown?.selectedIndex !== undefined && (
+              <div role="status" className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
+                <strong>{shown.selectedIndex === question.correctIndex ? 'सही' : 'गलत'} · {opts[question.correctIndex]}</strong>
+                <p>{question.explanation_hi}</p>
+              </div>
+            )}
             <label className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
               <input type="checkbox" disabled={shown?.selectedIndex === undefined} checked={Boolean(shown?.guessed)} onChange={toggleGuess} />
               {t('Mark answer as a guess', 'जवाब को अंदाज़ा चिह्नित करें')}

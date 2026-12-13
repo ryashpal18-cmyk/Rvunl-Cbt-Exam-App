@@ -60,7 +60,9 @@ export default function Scorecard({ attempt, paper, onReview, onDashboard }: Pro
           </div>
 
           {/* Expected Cutoff Bar */}
-          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          {attempt.negativeMarking === 'third' ? (
+            <p className="mt-6 font-semibold">CET · {result.correct} − {result.wrong}/3 = {result.score} / {result.maxScore}</p>
+          ) : (<div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
                 <ShieldCheck className={`h-4 w-4 ${inSafeZone ? 'text-emerald-600' : 'text-amber-600'}`} />
@@ -84,7 +86,7 @@ export default function Scorecard({ attempt, paper, onReview, onDashboard }: Pro
                 </span>
               ))}
             </div>
-          </div>
+          </div>)}
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
             <Metric icon={<BarChart3 className="h-4 w-4" />} label={t("Questions", "सवाल")} value={String(result.total)} color="text-slate-900" />
