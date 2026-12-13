@@ -14,7 +14,7 @@ export type Subject = (typeof SUBJECTS)[number];
 export type PaperCategory = (typeof PAPER_CATEGORIES)[number];
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export type Language = 'en' | 'hi';
-export type NegativeMarking = 'none' | 'quarter';
+export type NegativeMarking = 'none' | 'quarter' | 'third';
 export type UserId = string;
 export type ThemeMode = 'light' | 'dark' | 'warm';
 

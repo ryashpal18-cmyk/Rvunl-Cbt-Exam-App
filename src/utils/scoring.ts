@@ -7,6 +7,7 @@ export function calculateScore(
   responses: Record<string, QuestionResponse>,
   negativeMarking: NegativeMarking,
 ): ExamResult {
+  let rawScore = 0;
   const subjectRows = SUBJECTS.map((subject) => {
     const questions = paper.questions.filter((question) => question.subject === subject);
     let correct = 0;
@@ -21,10 +22,12 @@ export function calculateScore(
         score += question.marks;
       } else {
         wrong += 1;
+        if (negativeMarking === 'third') score -= question.marks / 3;
         if (negativeMarking === 'quarter') score -= question.marks * 0.25;
       }
     }
 
+    rawScore += score;
     const attempted = correct + wrong;
     return {
       subject,
@@ -43,7 +46,7 @@ export function calculateScore(
   const attempted = subjectRows.reduce((sum, row) => sum + row.attempted, 0);
   const correct = subjectRows.reduce((sum, row) => sum + row.correct, 0);
   const wrong = subjectRows.reduce((sum, row) => sum + row.wrong, 0);
-  const score = roundScore(subjectRows.reduce((sum, row) => sum + row.score, 0));
+  const score = roundScore(negativeMarking === 'third' ? rawScore : subjectRows.reduce((sum, row) => sum + row.score, 0));
   const maxScore = paper.questions.reduce((sum, question) => sum + question.marks, 0);
 
   return {

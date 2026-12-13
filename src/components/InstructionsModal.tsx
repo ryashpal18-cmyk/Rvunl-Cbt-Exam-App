@@ -10,9 +10,11 @@ interface Props {
 }
 
 export default function InstructionsModal({ paper, onBack, onStart }: Props) {
+  const cet = paper.paperId.startsWith('cet-graduation-01-');
+  const practice = cet && paper.paperId.endsWith('-practice');
   const t = useTranslation();
   const [language, setLanguage] = useState<Language>(useAppLanguage());
-  const [negativeMarking, setNegativeMarking] = useState<NegativeMarking>('none');
+  const [negativeMarking, setNegativeMarking] = useState<NegativeMarking>(cet ? 'third' : 'none');
   const [strictOmnibus, setStrictOmnibus] = useState(true);
   const [saveAndNext, setSaveAndNext] = useState(false);
   const [mouseOnly, setMouseOnly] = useState(false);
@@ -52,7 +54,7 @@ export default function InstructionsModal({ paper, onBack, onStart }: Props) {
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
                 <li>{t('The exam opens in fullscreen and submits automatically at 00:00.', 'परीक्षा पूरी स्क्रीन पर खुलेगी और 00:00 पर अपने आप सबमिट होगी।')}</li>
                 <li>{t("Each question has 5 options (A–E) with only one correct answer.", "हर सवाल में 5 विकल्प (A–E) हैं। एक विकल्प सही है।")}</li>
-                <li>{t("No right/wrong hints or explanations are shown while the exam is running.", "सही जवाब और व्याख्या परीक्षा समाप्त होने के बाद दिखेंगे।")}</li>
+                <li>{practice ? "विकल्प चुनने पर सही उत्तर दिखेगा।" : t("No right/wrong hints or explanations are shown while the exam is running.", "सही जवाब और व्याख्या परीक्षा समाप्त होने के बाद दिखेंगे।")}</li>
                 <li>{t('When keyboard shortcuts are enabled, use 1–5 to select, Enter to save and move on, or M to mark for review.', 'कीबोर्ड शॉर्टकट चालू हों तो 1–5 से विकल्प चुनें, Enter से सेव करें और M से समीक्षा के लिए चिह्नित करें।')}</li>
                 <li>{t('Saved answers marked for review count toward your score.', 'समीक्षा के लिए चिह्नित सवालों के सेव किए गए जवाब भी स्कोर में गिने जाते हैं।')}</li>
               </ol>
@@ -103,10 +105,11 @@ export default function InstructionsModal({ paper, onBack, onStart }: Props) {
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">{t("Negative marking", "ऋणात्मक अंक")}</label>
               <select
-                value={negativeMarking}
+                disabled={cet} value={negativeMarking}
                 onChange={(e) => setNegativeMarking(e.target.value as NegativeMarking)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
               >
+                {cet && <option value="third">+1 / −⅓ · Skip 0</option>}
                 <option value="none">{t("None · Official Phase-I", "नहीं · आधिकारिक प्री-परीक्षा")}</option>
                 <option value="quarter">{t("¼ of question marks", "सवाल के अंकों का चौथाई")}</option>
               </select>
